@@ -1,0 +1,4 @@
+C:\Users\damin\Downloads\Parqueo\obj\Debug\net8.0-windows\Parqueo.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\damin\Downloads\Parqueo\obj\Debug\net8.0-windows\Parqueo.AssemblyInfoInputs.cache
+C:\Users\damin\Downloads\Parqueo\obj\Debug\net8.0-windows\Parqueo.AssemblyInfo.cs
+C:\Users\damin\Downloads\Parqueo\obj\Debug\net8.0-windows\Parqueo.csproj.CoreCompileInputs.cache
