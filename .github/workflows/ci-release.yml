@@ -1,0 +1,70 @@
+name: CI & Release (.NET 8 Windows Forms)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout código fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restaurar dependencias
+        run: dotnet restore Parqueo.csproj
+
+      - name: Compilar en Release
+        run: dotnet build Parqueo.csproj -c Release --no-restore
+
+      - name: Publicar versión Self-Contained (win-x64)
+        run: >
+          dotnet publish Parqueo.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -o dist/executable
+
+      - name: Empaquetar ZIP portable y generar SHA256
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'ci-build' }
+          New-Item -ItemType Directory -Force -Path dist/artifacts | Out-Null
+          $zip = "dist/artifacts/simulacion-parqueo-$tag-win-x64-portable.zip"
+          Compress-Archive -Path dist/executable/* -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          "$hash  $(Split-Path $zip -Leaf)" | Set-Content -Encoding utf8 dist/artifacts/SHA256SUMS.txt
+
+      - name: Subir artefactos descargables
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulacion-parqueo-win-x64
+          path: dist/artifacts/*
+
+      - name: Publicar GitHub Release en tags v*
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if (gh release view "${{ github.ref_name }}" 2>$null) {
+            Write-Output "Release ${{ github.ref_name }} ya existe; se conservan los artefactos publicados."
+          } else {
+            gh release create "${{ github.ref_name }}" dist/artifacts/* --title "${{ github.ref_name }}" --generate-notes
+          }
