@@ -50,3 +50,17 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
+
+# .NET / Visual Studio / Seguridad
+bin/
+obj/
+.vs/
+*.user
+dist/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+id_rsa*
+id_ed25519*
